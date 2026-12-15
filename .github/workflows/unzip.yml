@@ -1,0 +1,21 @@
+name: unzip
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then exit 0; fi
+          for z in "${zips[@]}"; do unzip -o "$z"; rm -f "$z"; done
+          if [ ! -f index.html ]; then d=$(find . -maxdepth 2 -name index.html -not -path './.git/*' | head -n 1); if [ -n "$d" ]; then dir=$(dirname "$d"); cp -a "$dir"/. .; rm -rf "$dir"; fi; fi
+          rm -rf .github
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -m "Add site files"
+          git push
